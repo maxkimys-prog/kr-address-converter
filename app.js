@@ -234,10 +234,10 @@
     if (firstD !== -1 && firstU !== -1 && firstU < firstD) {
       var dLabels = koItems.filter(function (it) { return it.type === 'D'; }).map(function (it) { return it.label; });
       var uLabels = koItems.filter(function (it) { return it.type === 'U'; }).map(function (it) { return it.label; });
-      var di = 0, ui = 0;
+      var merged = dLabels.concat(uLabels);
+      var mergedPos = 0;
       koItems = koItems.map(function (it) {
-        if (it.type === 'D') return { label: dLabels[di++], type: 'D' };
-        if (it.type === 'U') return { label: uLabels[ui++], type: 'U' };
+        if (it.type === 'D' || it.type === 'U') return { label: merged[mergedPos++], type: it.type };
         return it;
       });
     }
@@ -696,6 +696,13 @@
     var st = deepCopy(entry.address);
     st.detail = entry.detail || st.detail || '';
     st.style = entry.style || st.style || 'ko';
+    // 이전 버전에서 저장된 기록 호환
+    if (st.source === 'kakao' && !st.officialAddress) {
+      var src = st.roadEn || st.addressEn || st.jibunEn || '';
+      st.officialAddress = src ? (hasCountrySuffix(src) ? src : src.replace(/[,\s]+$/, '') + ', ' + COUNTRY) : '';
+      st.officialField = st.roadEn ? 'road' : (st.addressEn ? 'address' : 'jibun');
+    }
+    if (typeof st.includeBuilding !== 'boolean') st.includeBuilding = false;
     applyState(st, { scroll: true, save: true });
     showToast('최근 검색 주소를 불러왔습니다.');
   }
