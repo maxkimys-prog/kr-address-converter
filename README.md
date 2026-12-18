@@ -95,6 +95,8 @@ sitemap.xml        사이트맵
 
 `main` 브랜치 루트를 그대로 서빙합니다. 수정 후 아래처럼 푸시하면 1~2분 내 반영됩니다.
 
+> GitHub Pages는 정적 파일을 캐시하므로, `styles.css`·`app.js`·`partners.js` 를 수정한 뒤에는 `index.html` 끝의 `?v=20261218a` 같은 버전 쿼리를 올려 주세요. (같은 주소로 다시 방문해도 새 파일을 바로 받습니다.)
+
 ```bash
 git add -A && git commit -m "update" && git push origin main
 ```
