@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>한국 영문주소 변환기 · 우편번호(5자리) 검색 | Korean Address to English</title>
+  <meta name="description" content="한국 도로명·지번 주소를 검색하면 공식 도로명주소 DB로 영문 주소와 5자리 우편번호를 즉시 변환합니다. 506동 803호 같은 동·호수 자동 영문 변환, 해외직구·배송·서류용 칸별 원클릭 복사, 최근 검색 기록 지원. 회원가입 없이 무료.">
+  <meta name="keywords" content="영문주소 변환기, 영문주소, 영문주소 검색, 우편번호 검색, 우편번호 찾기, 한국 주소 영문 변환, 도로명주소 영문, 지번주소 영문, 해외직구 주소, Korean address to English, Korea postal code, Korean zip code">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="author" content="kr-address-converter">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="canonical" href="https://maxkimys-prog.github.io/kr-address-converter/">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:site_name" content="영문주소 변환기">
+  <meta property="og:title" content="한국 영문주소 변환기 · 5자리 우편번호 검색">
+  <meta property="og:description" content="한국 주소를 공식 DB로 영문 주소 + 5자리 우편번호로 즉시 변환. 동·호수 자동 영문 변환과 해외직구 칸별 원클릭 복사까지 무료로.">
+  <meta property="og:url" content="https://maxkimys-prog.github.io/kr-address-converter/">
+  <meta property="og:image" content="https://maxkimys-prog.github.io/kr-address-converter/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="한국 주소를 영문 주소와 5자리 우편번호로 변환하는 영문주소 변환기">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="한국 영문주소 변환기 · 5자리 우편번호 검색">
+  <meta name="twitter:description" content="한국 주소를 영문 주소 + 5자리 우편번호로 즉시 변환. 동·호수 자동 영문 변환과 칸별 원클릭 복사.">
+  <meta name="twitter:image" content="https://maxkimys-prog.github.io/kr-address-converter/assets/og-image.png">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Google AdSense (게시자 ID: ca-pub-1898595208920165) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1898595208920165" crossorigin="anonymous"></script>
+
+  <!-- Kakao(다음) 우편번호 서비스: 공식 도로명주소 영문·5자리 우편번호 조회 -->
+  <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
+  <script src="app.js" defer></script>
+
+  <!-- 구조화 데이터 (SEO) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": "https://maxkimys-prog.github.io/kr-address-converter/#webapp",
+        "name": "한국 영문주소 변환기",
+        "alternateName": ["Korean Address to English Converter", "영문주소 변환기", "우편번호 검색"],
+        "url": "https://maxkimys-prog.github.io/kr-address-converter/",
+        "description": "한국 도로명·지번 주소를 공식 도로명주소 DB로 영문 주소와 5자리 우편번호로 변환하고, 동·호수(506동 803호)를 영문으로 자동 변환해 칸별로 복사할 수 있는 무료 웹 도구입니다.",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Address Converter",
+        "operatingSystem": "Any (Web Browser)",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "ko",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+        "featureList": [
+          "공식 도로명주소 DB 기반 영문 도로명·지번 주소 조회",
+          "5자리 우편번호(국가기초구역번호) 검색",
+          "동·호수·층 상세주소 영문 자동 변환 (506동 803호 → 506-dong 803-ho / Unit 803, Bldg 506)",
+          "해외직구·배송·서류용 칸별 원클릭 복사",
+          "최근 검색 기록 저장 (브라우저 localStorage)"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://maxkimys-prog.github.io/kr-address-converter/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "이 사이트의 주소·우편번호 정보는 어디서 오나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Kakao(다음) 우편번호 서비스가 행정안전부 도로명주소 DB를 직접 받아 실시간으로 제공하는 영문 도로명 주소, 영문 지번 주소, 5자리 우편번호(국가기초구역번호)를 사용합니다. 별도 키 발급이나 회원가입이 필요 없습니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "입력한 주소가 서버에 저장되나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "이 사이트는 별도 서버나 DB를 두지 않습니다. 주소 검색은 Kakao 우편번호 서비스 위젯에서 이뤄지고, 동·호수 변환과 클립보드 복사는 모두 브라우저 안에서 처리됩니다. 최근 검색 기록은 내 브라우저의 localStorage에만 최대 8건 저장되며 ‘기록 지우기’로 언제든 삭제할 수 있습니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "우편번호는 몇 자리인가요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "2015년 8월 1일부터 시행된 5자리 국가기초구역번호입니다. 기존 6자리 우편번호는 더 이상 사용하지 않습니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "아파트 동·호수는 영문 주소에서 어떻게 쓰나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "506동 803호는 506-dong 803-ho(한국식) 또는 Unit 803, Bldg 506(해외배송식)으로 표기합니다. 해외직구 배송지에는 보통 Address Line 1에 도로명과 건물명, Address Line 2에 동·호수를 넣고, City에는 시·군·구, State/Province에는 도·광역시, Country에는 Republic of Korea(또는 South Korea)를 선택합니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "해외직구에서 Country는 Republic of Korea와 South Korea 중 무엇을 쓰나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "둘 다 대한민국으로 인식됩니다. 국가 선택이 드롭다운이면 South Korea를 고르고, 직접 입력하는 칸이라면 Republic of Korea를 그대로 붙여넣으면 됩니다."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="./" aria-label="영문주소 변환기 홈">
+      <span class="brand-mark" aria-hidden="true">🌐</span>
+      <span class="brand-text">
+        <strong>영문주소 변환기</strong>
+        <small>Korean Address → English &amp; ZIP Code</small>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="주요 메뉴">
+      <a href="#converter">주소 검색</a>
+      <a href="#guide">사용법</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== 상단 리더보드 광고 (728x90) ===== -->
+<div class="container ad-top-wrap">
+  <div class="ad-unit ad-leaderboard" aria-label="광고">
+    <div class="ad-caption">ADVERTISEMENT</div>
+    <div class="ad-box ad-box-leaderboard">
+      <ins class="adsbygoogle" style="display:block;width:100%" data-ad-client="ca-pub-1898595208920165" data-ad-slot="1111111111" data-ad-format="horizontal" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+      <span class="ad-placeholder">광고 영역 · 728×90 리더보드</span>
+    </div>
+  </div>
+</div>
+
+<div class="container layout">
+  <!-- ===== 좌측 스카이스크래퍼 광고 (160x600) ===== -->
+  <aside class="ad-side" aria-label="광고">
+    <div class="ad-unit ad-skyscraper">
+      <div class="ad-caption">ADVERTISEMENT</div>
+      <div class="ad-box ad-box-skyscraper">
+        <ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-1898595208920165" data-ad-slot="2222222222"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        <span class="ad-placeholder">160×600</span>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main" class="main-col">
+    <section class="hero" aria-labelledby="pageTitle">
+      <h1 id="pageTitle">한국 주소 → <span class="grad">영문 주소 &amp; 5자리 우편번호</span> 변환기</h1>
+      <p class="hero-sub">도로명·지번·건물명으로 검색하면 공식 도로명주소 DB의 <strong>영문 주소</strong>와 <strong>5자리 우편번호</strong>를 바로 찾아 드립니다. 아파트 동·호수(예: 506동 803호)도 영문으로 자동 변환하고, 해외직구 배송지 칸에 맞춰 원클릭으로 복사하세요.</p>
+      <ul class="hero-badges">
+        <li>공식 도로명주소 DB 실시간 조회</li>
+        <li>회원가입·로그인 없음</li>
+        <li>100% 무료</li>
+      </ul>
+    </section>
+
+    <!-- ===== 1. 주소 검색 ===== -->
+    <section id="converter" class="card search-card" aria-labelledby="searchTitle">
+      <div class="card-head">
+        <h2 id="searchTitle"><span class="step-num">1</span> 주소 검색</h2>
+        <p class="card-desc">검색창에 <strong>도로명 주소·지번 주소·건물명</strong>을 입력하세요. (예: 테헤란로 152, 판교역로 166)</p>
+      </div>
+
+      <div id="postcodeNotice" class="notice hidden" role="alert"></div>
+      <div id="postcodeLoading" class="postcode-loading">주소 검색 서비스를 불러오는 중…</div>
+      <div id="postcodeWrap" class="postcode-wrap" aria-label="우편번호·주소 검색"></div>
+
+      <div id="pickedBar" class="picked-bar hidden">
+        <span>✓ 주소가 선택되었습니다. 아래에서 상세주소를 입력하세요.</span>
+        <button type="button" id="btnResearch" class="btn btn-ghost btn-sm">다른 주소 검색</button>
+      </div>
+
+      <div id="recentWrap" class="recent hidden" aria-label="최근 검색">
+        <div class="recent-head">
+          <span class="recent-title">🕘 최근 검색</span>
+          <button type="button" id="clearRecent" class="link-btn">기록 지우기</button>
+        </div>
+        <div id="recentChips" class="chips"></div>
+      </div>
+
+      <details class="manual-box">
+        <summary>검색이 안 되거나 직접 입력하고 싶을 때 (수동 입력)</summary>
+        <form id="manualForm" class="manual-form" novalidate>
+          <p class="manual-desc">영문 주소를 이미 알고 있거나 검색 위젯을 불러올 수 없을 때 직접 입력해 변환·복사할 수 있습니다. 도로명·구·시·도는 공식 영문 표기 그대로, 건물명은 영문으로 입력하세요.</p>
+          <div class="manual-grid">
+            <label class="manual-field manual-wide">
+              <span>영문 도로명 주소 (Street) <em>*</em></span>
+              <input id="mStreet" type="text" autocomplete="off" placeholder="예: 152 Teheran-ro" required>
+            </label>
+            <label class="manual-field">
+              <span>Building (선택)</span>
+              <input id="mBuilding" type="text" autocomplete="off" placeholder="예: Gangnam Finance Center">
+            </label>
+            <label class="manual-field">
+              <span>City (시·군·구)</span>
+              <input id="mCity" type="text" autocomplete="off" placeholder="예: Gangnam-gu">
+            </label>
+            <label class="manual-field">
+              <span>State / Province (도·광역시)</span>
+              <input id="mState" type="text" autocomplete="off" placeholder="예: Seoul">
+            </label>
+            <label class="manual-field">
+              <span>Postal / ZIP Code (5자리) <em>*</em></span>
+              <input id="mZip" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="예: 06236" required>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary">이 주소로 변환하기</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- ===== 인피드 광고 1 (결과 위) ===== -->
+    <div class="ad-unit ad-infeed" aria-label="광고">
+      <div class="ad-caption">ADVERTISEMENT</div>
+      <div class="ad-box ad-box-infeed">
+        <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-1898595208920165" data-ad-slot="4444444444" data-ad-format="auto" data-full-width-responsive="true"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        <span class="ad-placeholder">광고 영역 · 인피드 반응형</span>
+      </div>
+    </div>
+
+    <!-- ===== 2. 변환 결과 ===== -->
+    <section id="result" class="card result-card hidden" aria-live="polite" aria-labelledby="resultTitle">
+      <div class="card-head result-head">
+        <h2 id="resultTitle"><span class="step-num">2</span> 변환 결과</h2>
+        <div class="result-top">
+          <span class="zone-pill">우편번호 <strong id="resZone">—</strong></span>
+          <button type="button" id="btnCopyAll" class="btn btn-primary btn-sm" data-copy-target="fFull" data-copy-label="전체 영문 주소">📋 전체 주소 복사</button>
+        </div>
+      </div>
+
+      <div class="selected-box">
+        <div id="resKo" class="res-ko"></div>
+        <div id="resEn" class="res-en"></div>
+        <div id="resMeta" class="res-meta hidden"></div>
+      </div>
+
+      <div class="detail-block">
+        <label for="detailInput" class="field-label-main">상세주소 입력 <span class="field-hint">동 · 호수 · 층을 입력하면 영문으로 자동 변환</span></label>
+        <input id="detailInput" class="detail-input" type="text" autocomplete="off" placeholder="예: 506동 803호, 2층, 지하1층" aria-describedby="detailHelp">
+        <div id="detailHelp" class="detail-help">예: <code>506동 803호</code> · <code>101동 1203호 3층</code> · <code>2층</code> · <code>지하1층</code> · <code>506-803</code></div>
+
+        <div class="dual-output" aria-live="polite">
+          <div class="dual-row">
+            <span class="tag tag-ko">한국식</span>
+            <code id="dvKo" class="dual-value" data-empty="상세주소를 입력하면 변환됩니다"></code>
+            <button type="button" class="copy-mini" data-copy-target="dvKo" data-copy-label="한국식 상세주소">복사</button>
+          </div>
+          <div class="dual-row">
+            <span class="tag tag-intl">해외배송식</span>
+            <code id="dvIntl" class="dual-value" data-empty="상세주소를 입력하면 변환됩니다"></code>
+            <button type="button" class="copy-mini" data-copy-target="dvIntl" data-copy-label="해외배송식 상세주소">복사</button>
+          </div>
+        </div>
+
+        <fieldset class="style-toggle">
+          <legend>Address Line 2에 넣을 형식</legend>
+          <label><input type="radio" name="addrStyle" value="ko" checked> <span>한국식 <code>506-dong 803-ho</code></span></label>
+          <label><input type="radio" name="addrStyle" value="intl"> <span>해외배송식 <code>Unit 803, Bldg 506</code></span></label>
+        </fieldset>
+      </div>
+
+      <h3 class="fields-title">칸별 복사 <span class="field-hint">해외직구·배송·서류 양식에 맞게 붙여넣으세요</span></h3>
+      <div class="fields">
+        <div class="field field-wide">
+          <div class="field-label"><span>Full English Address</span><span class="field-hint">전체 영문 주소</span></div>
+          <div class="field-row">
+            <div id="fFull" class="field-value" data-empty="주소를 선택하면 표시됩니다"></div>
+            <button type="button" class="copy-btn" data-copy-target="fFull" data-copy-label="Full English Address">복사</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label"><span>Address Line 1</span><span class="field-hint">Street + Building</span></div>
+          <div class="field-row">
+            <div id="fLine1" class="field-value" data-empty="—"></div>
+            <button type="button" class="copy-btn" data-copy-target="fLine1" data-copy-label="Address Line 1">복사</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label"><span>Address Line 2</span><span class="field-hint">동·호수 / Unit</span></div>
+          <div class="field-row">
+            <div id="fLine2" class="field-value" data-empty="상세주소를 입력하세요"></div>
+            <button type="button" class="copy-btn" data-copy-target="fLine2" data-copy-label="Address Line 2">복사</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label"><span>City</span><span class="field-hint">시·군·구</span></div>
+          <div class="field-row">
+            <div id="fCity" class="field-value" data-empty="—"></div>
+            <button type="button" class="copy-btn" data-copy-target="fCity" data-copy-label="City">복사</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label"><span>State / Province</span><span class="field-hint">도·광역시</span></div>
+          <div class="field-row">
+            <div id="fState" class="field-value" data-empty="—"></div>
+            <button type="button" class="copy-btn" data-copy-target="fState" data-copy-label="State / Province">복사</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label"><span>Postal / ZIP Code</span><span class="field-hint">5자리 우편번호</span></div>
+          <div class="field-row">
+            <div id="fZip" class="field-value" data-empty="—"></div>
+            <button type="button" class="copy-btn" data-copy-target="fZip" data-copy-label="Postal / ZIP Code">복사</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label"><span>Country</span><span class="field-hint">국가</span></div>
+          <div class="field-row">
+            <div id="fCountry" class="field-value" data-empty="Republic of Korea"></div>
+            <button type="button" class="copy-btn" data-copy-target="fCountry" data-copy-label="Country">복사</button>
+          </div>
+          <button type="button" class="alt-copy" data-copy-text="South Korea" data-copy-label="South Korea">South Korea로 복사</button>
+        </div>
+      </div>
+
+      <details class="more-box">
+        <summary>추가 주소 정보 (지번 영문 · 도로명 · 건물명 · 한국어 주소)</summary>
+        <div class="fields fields-compact">
+          <div class="field field-wide">
+            <div class="field-label"><span>Road Address (English)</span><span class="field-hint">공식 도로명 영문 주소</span></div>
+            <div class="field-row">
+              <div id="fRoadEn" class="field-value" data-empty="—"></div>
+              <button type="button" class="copy-btn" data-copy-target="fRoadEn" data-copy-label="Road Address (English)">복사</button>
+            </div>
+          </div>
+          <div class="field field-wide">
+            <div class="field-label"><span>Jibun Address (English)</span><span class="field-hint">지번 영문 주소</span></div>
+            <div class="field-row">
+              <div id="fJibunEn" class="field-value" data-empty="—"></div>
+              <button type="button" class="copy-btn" data-copy-target="fJibunEn" data-copy-label="Jibun Address (English)">복사</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Road Name</span><span class="field-hint">도로명 영문</span></div>
+            <div class="field-row">
+              <div id="fRoadname" class="field-value" data-empty="—"></div>
+              <button type="button" class="copy-btn" data-copy-target="fRoadname" data-copy-label="Road Name">복사</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Building Name</span><span class="field-hint">건물명 (한글 → 영문)</span></div>
+            <div class="field-row">
+              <div id="fBuilding" class="field-value" data-empty="—"></div>
+              <button type="button" class="copy-btn" data-copy-target="fBuilding" data-copy-label="Building Name">복사</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Sigungu (English)</span><span class="field-hint">시·군·구 영문</span></div>
+            <div class="field-row">
+              <div id="fSigungu" class="field-value" data-empty="—"></div>
+              <button type="button" class="copy-btn" data-copy-target="fSigungu" data-copy-label="Sigungu (English)">복사</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Sido (English)</span><span class="field-hint">시·도 영문</span></div>
+            <div class="field-row">
+              <div id="fSido" class="field-value" data-empty="—"></div>
+              <button type="button" class="copy-btn" data-copy-target="fSido" data-copy-label="Sido (English)">복사</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label"><span>도로명 주소 (한글)</span><span class="field-hint">검색한 국문 주소</span></div>
+            <div class="field-row">
+              <div id="fKoRoad" class="field-value" data-empty="—"></div>
+              <button type="button" class="copy-btn" data-copy-target="fKoRoad" data-copy-label="도로명 주소">복사</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label"><span>지번 주소 (한글)</span><span class="field-hint">검색한 국문 지번</span></div>
+            <div class="field-row">
+              <div id="fKoJibun" class="field-value" data-empty="—"></div>
+              <button type="button" class="copy-btn" data-copy-target="fKoJibun" data-copy-label="지번 주소">복사</button>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ===== 인피드 광고 2 (결과 아래) ===== -->
+    <div class="ad-unit ad-infeed" aria-label="광고">
+      <div class="ad-caption">ADVERTISEMENT</div>
+      <div class="ad-box ad-box-infeed">
+        <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-1898595208920165" data-ad-slot="5555555555" data-ad-format="auto" data-full-width-responsive="true"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        <span class="ad-placeholder">광고 영역 · 인피드 반응형</span>
+      </div>
+    </div>
+
+    <!-- ===== 사용법 & 예시 ===== -->
+    <section id="guide" class="card content-card" aria-labelledby="guideTitle">
+      <h2 id="guideTitle">사용 방법</h2>
+      <ol class="steps">
+        <li><strong>주소 검색</strong> — 검색창에 도로명·지번·건물명을 입력하고 결과에서 주소를 클릭합니다.</li>
+        <li><strong>상세주소 입력</strong> — 동·호수·층(예: <code>506동 803호</code>, <code>2층</code>, <code>지하1층</code>)을 입력하면 영문으로 자동 변환됩니다.</li>
+        <li><strong>칸별 복사</strong> — 해외직구·배송·서류 양식의 각 칸에 맞는 값을 복사해 붙여넣습니다.</li>
+      </ol>
+
+      <h2>해외직구 배송지·서류 작성 예시</h2>
+      <p class="table-note">아래는 <strong>서울특별시 강남구 테헤란로 152, 101동 202호</strong>를 검색했을 때의 예시입니다. (건물명은 검색 결과에 따라 달라집니다.)</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">양식 항목</th><th scope="col">이 사이트 결과</th><th scope="col">해외 사이트에서 찾는 이름</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Full English Address</strong></td><td><code>101-dong 202-ho, 152 Teheran-ro, Gangnam-gu, Seoul, Republic of Korea</code></td><td>전체 영문 주소 (한 줄 복사용)</td></tr>
+            <tr><td><strong>Address Line 1</strong></td><td><code>152 Teheran-ro</code> (건물명이 있으면 <code>152 Teheran-ro, 건물명</code>)</td><td>Street address / Address 1</td></tr>
+            <tr><td><strong>Address Line 2</strong></td><td><code>101-dong 202-ho</code> 또는 <code>Unit 202, Bldg 101</code></td><td>Apt, suite, unit, building, floor</td></tr>
+            <tr><td><strong>City</strong></td><td><code>Gangnam-gu</code></td><td>City / Town</td></tr>
+            <tr><td><strong>State / Province</strong></td><td><code>Seoul</code></td><td>State / Province / Region</td></tr>
+            <tr><td><strong>Postal / ZIP Code</strong></td><td><code>06236</code></td><td>ZIP / Postal code</td></tr>
+            <tr><td><strong>Country</strong></td><td><code>Republic of Korea</code> (또는 <code>South Korea</code>)</td><td>Country</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>상세주소(동·호·층) 변환 예시</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">입력</th><th scope="col">한국식</th><th scope="col">해외배송식</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>506동 803호</code></td><td><code>506-dong 803-ho</code></td><td><code>Unit 803, Bldg 506</code></td></tr>
+            <tr><td><code>2층</code></td><td><code>2F</code></td><td><code>2F</code></td></tr>
+            <tr><td><code>지하1층</code></td><td><code>B1</code></td><td><code>B1</code></td></tr>
+            <tr><td><code>101동 202호 3층</code></td><td><code>101-dong 202-ho 3F</code></td><td><code>Unit 202, Bldg 101, 3F</code></td></tr>
+            <tr><td><code>3층 302호</code></td><td><code>3F 302-ho</code></td><td><code>Unit 302, 3F</code></td></tr>
+            <tr><td><code>506-803</code></td><td><code>506-dong 803-ho</code></td><td><code>Unit 803, Bldg 506</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">영문으로 이미 적힌 상세주소(<code>Unit 803, Bldg 506</code>, <code>2F</code>, <code>B1</code>, <code>506-dong 803-ho</code>)를 입력해도 그대로 인식해 두 형식으로 다시 정리해 줍니다. <code>506-803</code>처럼 숫자-숫자만 입력하면 동·호수로 해석합니다.</p>
+    </section>
+
+    <!-- ===== 인아티클 광고 ===== -->
+    <div class="ad-unit ad-infeed" aria-label="광고">
+      <div class="ad-caption">ADVERTISEMENT</div>
+      <div class="ad-box ad-box-infeed">
+        <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-1898595208920165" data-ad-slot="6666666666" data-ad-format="auto" data-full-width-responsive="true"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        <span class="ad-placeholder">광고 영역 · 인아티클 반응형</span>
+      </div>
+    </div>
+
+    <!-- ===== FAQ ===== -->
+    <section id="faq" class="card content-card" aria-labelledby="faqTitle">
+      <h2 id="faqTitle">자주 묻는 질문 (FAQ)</h2>
+
+      <details class="faq-item" open>
+        <summary>이 사이트의 주소·우편번호 정보는 어디서 오나요?</summary>
+        <p>Kakao(다음) 우편번호 서비스가 행정안전부 도로명주소 DB를 직접 받아 실시간으로 제공하는 영문 도로명 주소, 영문 지번 주소, 5자리 우편번호(국가기초구역번호)를 사용합니다. 별도 키 발급이나 회원가입이 필요 없습니다.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>입력한 주소가 서버에 저장되나요?</summary>
+        <p>이 사이트는 별도 서버나 DB를 두지 않습니다. 주소 검색은 Kakao 우편번호 서비스 위젯에서 이뤄지고, 동·호수 변환과 클립보드 복사는 모두 브라우저 안에서 처리됩니다. 최근 검색 기록은 내 브라우저의 localStorage에만 최대 8건 저장되며 ‘기록 지우기’로 언제든 삭제할 수 있습니다.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>우편번호는 몇 자리인가요?</summary>
+        <p>2015년 8월 1일부터 시행된 5자리 국가기초구역번호입니다. 기존 6자리 우편번호는 더 이상 사용하지 않습니다.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>아파트 동·호수는 영문 주소에서 어떻게 쓰나요?</summary>
+        <p><code>506동 803호</code>는 <code>506-dong 803-ho</code>(한국식) 또는 <code>Unit 803, Bldg 506</code>(해외배송식)으로 표기합니다. 해외직구 배송지에는 보통 Address Line 1에 도로명과 건물명, Address Line 2에 동·호수를 넣고, City에는 시·군·구, State/Province에는 도·광역시, Country에는 Republic of Korea(또는 South Korea)를 선택합니다.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>건물명 영문 표기가 공식 표기와 다른데 괜찮나요?</summary>
+        <p>도로명·구·시·도의 영문 주소는 공식 DB에서 그대로 가져오고, 건물명은 한글 건물명을 로마자 표기법으로 자동 변환해 덧붙입니다. 공식 영문 건물명이 따로 있다면 “수동 입력”에서 원하는 영문 표기로 넣을 수 있습니다. 건물명을 빼고 도로명·호수만 사용해도 배송에는 문제가 없습니다.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>해외직구에서 Country는 Republic of Korea와 South Korea 중 무엇을 쓰나요?</summary>
+        <p>둘 다 대한민국으로 인식됩니다. 국가 선택이 드롭다운이면 <strong>South Korea</strong>를 고르고, 직접 입력하는 칸이라면 <code>Republic of Korea</code>를 그대로 붙여넣으면 됩니다. 이 사이트의 Country 칸에는 두 가지 복사 버튼을 모두 두었습니다.</p>
+      </details>
+    </section>
+  </main>
+
+  <!-- ===== 우측 스카이스크래퍼 광고 (160x600) ===== -->
+  <aside class="ad-side" aria-label="광고">
+    <div class="ad-unit ad-skyscraper">
+      <div class="ad-caption">ADVERTISEMENT</div>
+      <div class="ad-box ad-box-skyscraper">
+        <ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-1898595208920165" data-ad-slot="3333333333"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        <span class="ad-placeholder">160×600</span>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ===== 하단 배너 광고 (728x90) ===== -->
+<div class="container ad-bottom-wrap">
+  <div class="ad-unit ad-leaderboard" aria-label="광고">
+    <div class="ad-caption">ADVERTISEMENT</div>
+    <div class="ad-box ad-box-leaderboard">
+      <ins class="adsbygoogle" style="display:block;width:100%" data-ad-client="ca-pub-1898595208920165" data-ad-slot="7777777777" data-ad-format="horizontal" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+      <span class="ad-placeholder">광고 영역 · 728×90 하단 배너</span>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p><strong>영문주소 변환기</strong> — 주소 데이터 제공: Kakao(다음) 우편번호 서비스 · 행정안전부 도로명주소 DB</p>
+    <p class="muted">이 사이트는 개인이 운영하는 무료 도구이며 정부·Kakao와 공식 제휴 관계가 없습니다. 모든 변환은 브라우저에서 처리되고 최근 검색 기록은 내 브라우저에만 저장됩니다.</p>
+    <p><a href="privacy.html">개인정보처리방침</a> · <a href="https://github.com/maxkimys-prog/kr-address-converter" target="_blank" rel="noopener">GitHub 저장소</a></p>
+    <p class="muted">© 2026 kr-address-converter</p>
+  </div>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
