@@ -10,16 +10,18 @@
 
 ## 주요 기능
 
-1. **공식 DB 실시간 주소·우편번호 조회**
+1. **공식 DB 실시간 주소·우편번호 조회 (원문 100% 그대로)**
    - Kakao(다음) 우편번호 서비스 `postcode.v2.js`를 페이지에 내장(embed)했습니다.
-   - `roadAddressEnglish`, `jibunAddressEnglish`, `zonecode`(5자리), `sidoEnglish`, `sigunguEnglish`, `roadnameEnglish`, `buildingName` 등을 그대로 사용합니다.
+   - API가 돌려준 `roadAddressEnglish`, `jibunAddressEnglish`, `zonecode`(5자리), `sidoEnglish`, `sigunguEnglish`, `roadnameEnglish`, `buildingName`, `roadAddress`, `jibunAddress`를 **임의로 변형하지 않고 원문 그대로** 표시·복사합니다.
+   - `Full English Address` = (상세주소 변환값) + `, ` + `roadAddressEnglish` 원문. `Address Line 1` = `roadAddressEnglish`의 도로명 부분. `City` = `sigunguEnglish`, `State/Province` = `sidoEnglish`.
+   - `buildingName`은 API가 한글만 제공하므로 원문 그대로 별도 표시하고, 로마자 표기는 **참고용(비공식)**으로만 제공합니다. ‘건물명 추가’ 체크박스(기본 꺼짐)를 켤 때만 Address Line 1·전체 주소에 로마자 참고값을 덧붙입니다.
    - 위젯을 불러올 수 없는 환경(광고 차단·오프라인 등)에서는 **수동 입력** 폼으로 같은 변환·복사 기능을 이어서 사용할 수 있습니다.
 
-2. **상세주소(동·호·층) 영문 자동 변환**
-   - `506동 803호` → 한국식 `506-dong 803-ho` / 해외배송식 `Unit 803, Bldg 506`
-   - `2층` → `2F`, `지하1층` → `B1`, `506-803` → `506-dong 803-ho` / `Unit 803, Bldg 506`
-   - 이미 영문으로 적힌 상세주소(`Unit 803, Bldg 506`, `2F` 등)도 인식해 두 형식으로 정리합니다.
-   - 건물명(`buildingName`)이 한글이면 로마자 표기법(음절 단위)으로 자동 변환해 영문 주소에 반영합니다.
+2. **상세주소(동·호·층) 영문 자동 변환** — 주소정보누리집(행정안전부)·UPU 표기 기준
+   - `506동 803호` → 한국식 `506-dong 803-ho` (원칙 표기) / 해외배송식 `Unit 803, Bldg 506`
+   - `2층` → `2F`, `지하1층` → `B1` (행정안전부 허용 영어식), `506-803` → `506-dong 803-ho` / `Unit 803, Bldg 506`
+   - `가동 101호` → `Ga-dong 101-ho`, `지하101호` → `B101-ho` / `Unit B101`
+   - 이미 영문으로 적힌 상세주소(`Unit 803, Bldg 506`, `2F`, `B1`, `506-dong 803-ho`)도 인식해 두 형식으로 정리합니다.
 
 3. **칸별 원클릭 복사** (해외직구·배송·서류 양식용)
    - Full English Address
@@ -35,7 +37,9 @@
 5. **SEO**
    - `<title>`, meta description/keywords, canonical, Open Graph/Twitter, JSON-LD(`WebApplication` + `FAQPage`), `robots.txt`, `sitemap.xml`, `favicon.svg`, `assets/og-image.png`.
 
-## 광고(Google AdSense) 슬롯 구성
+## 광고 슬롯 구성
+
+### Google AdSense (`ca-pub-1898595208920165`)
 
 `<head>`에 AdSense 스크립트가 있고, 페이지 전체에 7개 광고 슬롯이 있습니다. (모두 `data-ad-client="ca-pub-1898595208920165"`)
 
@@ -55,13 +59,31 @@
 > 3. 광고가 채워지기 전에는 점선 박스 + “광고 영역 · 728×90 리더보드” 같은 플레이스홀더가 보이고, 실제 광고가 채워지면(`data-ad-status="filled"`) 자동으로 숨겨집니다.
 > 4. 사이트가 `github.io` 하위 경로라 루트 `ads.txt`는 별도 저장소(`maxkimys-prog.github.io`)가 있어야 적용됩니다. (AdSense 콘솔 안내에 따라 필요 시 추가)
 
+### 쿠팡 파트너스 배너·추천 상품 위젯 (`partners.js`)
+
+`partners.js` 한 곳에서 슬롯별 코드를 관리합니다. 빈 슬롯은 주황 점선의 깔끔한 안내(플레이스홀더) 영역으로 표시됩니다.
+
+| 슬롯 `data-cp-slot` | 위치 | 기본 상태 |
+|---|---|---|
+| `cp-top` | 검색 카드 아래 · 상단 추천 상품 배너 | 캐러셀 위젯 `id 1062610` (680×140, trackingCode `AF9301144`) |
+| `cp-infeed` | 결과 아래 · 인피드 추천 상품 위젯 | 캐러셀 위젯 `id 1062610` (680×140) |
+| `cp-bottom` | 페이지 하단 · 추천 상품 배너 | 캐러셀 위젯 `id 1062610` (680×140) |
+| `cp-side-1` | 데스크톱 좌측 사이드바 (160px) | iframe/배너 코드 입력 대기 (플레이스홀더) |
+| `cp-side-2` | 데스크톱 우측 사이드바 (160px) | iframe/배너 코드 입력 대기 (플레이스홀더) |
+
+- `trackingCode: 'AF9301144'` 와 위젯 `id: '1062610'` 은 julietsix.tistory.com 에서 사용 중이던 쿠팡 파트너스 코드를 그대로 가져온 것입니다.
+- 사이드 배너를 넣으려면 `partners.js` 의 `cp-side-1`/`cp-side-2` 의 `html` 값에 파트너스 콘솔에서 복사한 `<iframe …>` 또는 `<a …><img …></a>` 코드를 붙여넣으면 됩니다. 위젯을 넣고 싶으면 `{ type: 'widget', id: '위젯ID', template: 'carousel', width: '160', height: '600' }` 형태로 바꾸면 됩니다.
+- 위젯은 컨테이너 폭이 680px보다 좁으면(모바일) 자동으로 비율을 맞춰 축소(`transform: scale`)하므로 가로 스크롤이 생기지 않습니다.
+- 쿠팡 파트너스 위젯 코드는 `https://ads-partners.coupang.com/g.js` 를 동적으로 불러와 `new PartnersCoupang.G({ … , container })` 로 각 슬롯에 렌더링합니다.
+
 ## 파일 구조
 
 ```
-index.html         메인 페이지 (검색·결과·사용법·FAQ, AdSense 슬롯 7개, JSON-LD)
+index.html         메인 페이지 (검색·결과·사용법·FAQ, AdSense 7개·쿠팡 파트너스 5개 슬롯, JSON-LD)
 privacy.html       개인정보처리방침
 styles.css         반응형 스타일 (데스크톱 3컬럼 + 모바일 1컬럼)
-app.js             주소 정규화·상세주소 변환·복사·최근 검색·Kakao Postcode embed
+app.js             주소 정규화·상세주소 변환·복사·최근 검색·Kakao Postcode embed·쿠팡 파트너스 렌더링
+partners.js        쿠팡 파트너스 추적코드/위젯/iframe 설정
 favicon.svg        파비콘
 assets/og-image.png  Open Graph 이미지 (1200×630)
 robots.txt         크롤링 허용 + 사이트맵

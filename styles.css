@@ -188,7 +188,10 @@ code {
   min-height: 600px;
 }
 .ad-box-skyscraper ins.adsbygoogle { width: 160px !important; height: 600px !important; }
-.ad-side { position: sticky; top: 78px; align-self: start; }
+.ad-side { align-self: start; }
+@media (min-height: 920px) {
+  .ad-side { position: sticky; top: 78px; }
+}
 .ad-box-infeed { width: 100%; min-height: 112px; }
 .ad-infeed { width: 100%; }
 .ad-bottom-wrap { padding: 4px 16px 26px; }
@@ -209,6 +212,67 @@ code {
   min-width: 0;
 }
 .main-col > .ad-infeed { margin: 0; }
+
+/* ---------- Coupang Partners slots ---------- */
+.cp-unit { width: 100%; }
+.cp-horizontal { max-width: 680px; margin: 0 auto; }
+.cp-bottom-unit { margin-top: 14px; }
+.cp-slot {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1.5px dashed #f3c79e;
+  border-radius: 12px;
+  background: repeating-linear-gradient(45deg, #fffaf3, #fffaf3 12px, #fff3e4 12px, #fff3e4 24px);
+}
+.cp-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  color: #b07948;
+  pointer-events: none;
+}
+.cp-placeholder-icon { font-size: 22px; line-height: 1; }
+.cp-widget {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  margin: 0 auto;
+}
+.cp-mount { transform-origin: top left; }
+.cp-slot.filled {
+  min-height: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.cp-slot.filled .cp-placeholder { display: none; }
+.cp-slot.cp-failed .cp-placeholder-text::after { content: " · 광고를 불러오지 못했습니다"; font-weight: 500; }
+.cp-slot-side {
+  width: 160px;
+  min-width: 160px;
+  max-width: 160px;
+  min-height: 220px;
+  margin: 0;
+}
+.cp-slot-side.filled { min-height: 0; width: 160px; }
+.cp-side-unit { margin-top: 14px; width: 160px; }
 
 /* ---------- Hero ---------- */
 .hero { padding: 10px 4px 2px; }
@@ -679,6 +743,30 @@ code {
   color: var(--blue-dark);
 }
 .style-toggle input { accent-color: var(--blue); margin: 0; }
+
+.opt-building {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.opt-building input { margin: 3px 0 0; accent-color: var(--blue); flex: 0 0 auto; }
+.opt-building small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--muted);
+}
 
 .fields-title {
   font-size: 1rem;

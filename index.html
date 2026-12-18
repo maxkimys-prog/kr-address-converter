@@ -35,6 +35,8 @@
 
   <!-- Kakao(다음) 우편번호 서비스: 공식 도로명주소 영문·5자리 우편번호 조회 -->
   <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
+  <!-- 쿠팡 파트너스 제휴 광고 설정 (파트너스 ID/위젯/iframe 코드는 partners.js 에서 관리) -->
+  <script src="partners.js" defer></script>
   <script src="app.js" defer></script>
 
   <!-- 구조화 데이터 (SEO) -->
@@ -107,6 +109,14 @@
               "@type": "Answer",
               "text": "둘 다 대한민국으로 인식됩니다. 국가 선택이 드롭다운이면 South Korea를 고르고, 직접 입력하는 칸이라면 Republic of Korea를 그대로 붙여넣으면 됩니다."
             }
+          },
+          {
+            "@type": "Question",
+            "name": "표시되는 영문 주소는 공식 데이터 그대로인가요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "네. 도로명 영문 주소(roadAddressEnglish), 지번 영문 주소(jibunAddressEnglish), 시·도/시·군·구 영문(sidoEnglish·sigunguEnglish), 도로명 영문(roadnameEnglish), 5자리 우편번호(zonecode)는 Kakao 우편번호 서비스 응답값을 임의로 바꾸지 않고 원문 그대로 표시·복사합니다. 전체 영문 주소는 입력한 동·호수 변환값을 공식 도로명 영문 주소 앞에 쉼표로 이어 붙인 형태입니다."
+            }
           }
         ]
       }
@@ -147,7 +157,7 @@
 </div>
 
 <div class="container layout">
-  <!-- ===== 좌측 스카이스크래퍼 광고 (160x600) ===== -->
+  <!-- ===== 좌측 스카이스크래퍼 광고 (160x600) + 쿠팡 파트너스 사이드 슬롯 ===== -->
   <aside class="ad-side" aria-label="광고">
     <div class="ad-unit ad-skyscraper">
       <div class="ad-caption">ADVERTISEMENT</div>
@@ -157,14 +167,23 @@
         <span class="ad-placeholder">160×600</span>
       </div>
     </div>
+    <div class="ad-unit cp-unit cp-side-unit" aria-label="쿠팡 파트너스 광고">
+      <div class="ad-caption">COUPANG PARTNERS</div>
+      <div class="cp-slot cp-slot-side" data-cp-slot="cp-side-1">
+        <div class="cp-placeholder">
+          <span class="cp-placeholder-icon" aria-hidden="true">🛍️</span>
+          <span class="cp-placeholder-text">쿠팡 파트너스<br>배너 영역</span>
+        </div>
+      </div>
+    </div>
   </aside>
 
   <main id="main" class="main-col">
     <section class="hero" aria-labelledby="pageTitle">
       <h1 id="pageTitle">한국 주소 → <span class="grad">영문 주소 &amp; 5자리 우편번호</span> 변환기</h1>
-      <p class="hero-sub">도로명·지번·건물명으로 검색하면 공식 도로명주소 DB의 <strong>영문 주소</strong>와 <strong>5자리 우편번호</strong>를 바로 찾아 드립니다. 아파트 동·호수(예: 506동 803호)도 영문으로 자동 변환하고, 해외직구 배송지 칸에 맞춰 원클릭으로 복사하세요.</p>
+      <p class="hero-sub">도로명·지번·건물명으로 검색하면 공식 도로명주소 DB의 <strong>영문 주소</strong>와 <strong>5자리 우편번호</strong>를 변형 없이 원문 그대로 찾아 드립니다. 아파트 동·호수(예: 506동 803호)도 영문으로 자동 변환하고, 해외직구 배송지 칸에 맞춰 원클릭으로 복사하세요.</p>
       <ul class="hero-badges">
-        <li>공식 도로명주소 DB 실시간 조회</li>
+        <li>공식 도로명주소 DB 원문 그대로</li>
         <li>회원가입·로그인 없음</li>
         <li>100% 무료</li>
       </ul>
@@ -225,6 +244,17 @@
       </details>
     </section>
 
+    <!-- ===== 쿠팡 파트너스 상단 추천 상품 배너 (partners.js 설정) ===== -->
+    <div class="ad-unit cp-unit cp-horizontal" aria-label="쿠팡 파트너스 광고">
+      <div class="ad-caption">COUPANG PARTNERS · AD</div>
+      <div class="cp-slot" data-cp-slot="cp-top">
+        <div class="cp-placeholder">
+          <span class="cp-placeholder-icon" aria-hidden="true">🛍️</span>
+          <span class="cp-placeholder-text">쿠팡 파트너스 추천 상품 배너 영역</span>
+        </div>
+      </div>
+    </div>
+
     <!-- ===== 인피드 광고 1 (결과 위) ===== -->
     <div class="ad-unit ad-infeed" aria-label="광고">
       <div class="ad-caption">ADVERTISEMENT</div>
@@ -274,6 +304,11 @@
           <label><input type="radio" name="addrStyle" value="ko" checked> <span>한국식 <code>506-dong 803-ho</code></span></label>
           <label><input type="radio" name="addrStyle" value="intl"> <span>해외배송식 <code>Unit 803, Bldg 506</code></span></label>
         </fieldset>
+
+        <label class="opt-building hidden" id="optBuildingWrap">
+          <input type="checkbox" id="optBuilding">
+          <span>Address Line 1·전체 주소에 건물명 추가 <small>기본값은 공식 영문 주소 원문 그대로입니다. 켜면 <span id="optBuildingName"></span> 로마자 참고값(비공식)이 도로명 뒤에 붙습니다.</small></span>
+        </label>
       </div>
 
       <h3 class="fields-title">칸별 복사 <span class="field-hint">해외직구·배송·서류 양식에 맞게 붙여넣으세요</span></h3>
@@ -355,10 +390,17 @@
             </div>
           </div>
           <div class="field">
-            <div class="field-label"><span>Building Name</span><span class="field-hint">건물명 (한글 → 영문)</span></div>
+            <div class="field-label"><span>Building Name</span><span class="field-hint">건물명 (API 원문)</span></div>
             <div class="field-row">
               <div id="fBuilding" class="field-value" data-empty="—"></div>
               <button type="button" class="copy-btn" data-copy-target="fBuilding" data-copy-label="Building Name">복사</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label"><span>Building Name (로마자 참고)</span><span class="field-hint">자동 변환 · 비공식</span></div>
+            <div class="field-row">
+              <div id="fBuildingAuto" class="field-value" data-empty="—"></div>
+              <button type="button" class="copy-btn" data-copy-target="fBuildingAuto" data-copy-label="Building Name (로마자 참고)">복사</button>
             </div>
           </div>
           <div class="field">
@@ -403,6 +445,17 @@
       </div>
     </div>
 
+    <!-- ===== 쿠팡 파트너스 인피드 추천 상품 위젯 (partners.js 설정) ===== -->
+    <div class="ad-unit cp-unit cp-horizontal" aria-label="쿠팡 파트너스 광고">
+      <div class="ad-caption">COUPANG PARTNERS · AD</div>
+      <div class="cp-slot" data-cp-slot="cp-infeed">
+        <div class="cp-placeholder">
+          <span class="cp-placeholder-icon" aria-hidden="true">🛍️</span>
+          <span class="cp-placeholder-text">쿠팡 파트너스 추천 상품 위젯 영역</span>
+        </div>
+      </div>
+    </div>
+
     <!-- ===== 사용법 & 예시 ===== -->
     <section id="guide" class="card content-card" aria-labelledby="guideTitle">
       <h2 id="guideTitle">사용 방법</h2>
@@ -413,7 +466,7 @@
       </ol>
 
       <h2>해외직구 배송지·서류 작성 예시</h2>
-      <p class="table-note">아래는 <strong>서울특별시 강남구 테헤란로 152, 101동 202호</strong>를 검색했을 때의 예시입니다. (건물명은 검색 결과에 따라 달라집니다.)</p>
+      <p class="table-note">아래는 <strong>서울특별시 강남구 테헤란로 152, 101동 202호</strong>를 검색했을 때의 예시입니다. 도로명·지번 영문 주소, 시·군·구/시·도 영문, 5자리 우편번호는 Kakao 우편번호 서비스가 돌려준 <strong>공식 원문을 한 글자도 바꾸지 않고</strong> 표시·복사합니다.</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -421,7 +474,7 @@
           </thead>
           <tbody>
             <tr><td><strong>Full English Address</strong></td><td><code>101-dong 202-ho, 152 Teheran-ro, Gangnam-gu, Seoul, Republic of Korea</code></td><td>전체 영문 주소 (한 줄 복사용)</td></tr>
-            <tr><td><strong>Address Line 1</strong></td><td><code>152 Teheran-ro</code> (건물명이 있으면 <code>152 Teheran-ro, 건물명</code>)</td><td>Street address / Address 1</td></tr>
+            <tr><td><strong>Address Line 1</strong></td><td><code>152 Teheran-ro</code><br>(<code>건물명 추가</code>를 켜면 <code>152 Teheran-ro, 건물명(로마자 참고)</code>)</td><td>Street address / Address 1</td></tr>
             <tr><td><strong>Address Line 2</strong></td><td><code>101-dong 202-ho</code> 또는 <code>Unit 202, Bldg 101</code></td><td>Apt, suite, unit, building, floor</td></tr>
             <tr><td><strong>City</strong></td><td><code>Gangnam-gu</code></td><td>City / Town</td></tr>
             <tr><td><strong>State / Province</strong></td><td><code>Seoul</code></td><td>State / Province / Region</td></tr>
@@ -444,10 +497,12 @@
             <tr><td><code>101동 202호 3층</code></td><td><code>101-dong 202-ho 3F</code></td><td><code>Unit 202, Bldg 101, 3F</code></td></tr>
             <tr><td><code>3층 302호</code></td><td><code>3F 302-ho</code></td><td><code>Unit 302, 3F</code></td></tr>
             <tr><td><code>506-803</code></td><td><code>506-dong 803-ho</code></td><td><code>Unit 803, Bldg 506</code></td></tr>
+            <tr><td><code>가동 101호</code></td><td><code>Ga-dong 101-ho</code></td><td><code>Unit 101, Bldg Ga</code></td></tr>
+            <tr><td><code>지하101호</code></td><td><code>B101-ho</code></td><td><code>Unit B101</code></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="table-note">영문으로 이미 적힌 상세주소(<code>Unit 803, Bldg 506</code>, <code>2F</code>, <code>B1</code>, <code>506-dong 803-ho</code>)를 입력해도 그대로 인식해 두 형식으로 다시 정리해 줍니다. <code>506-803</code>처럼 숫자-숫자만 입력하면 동·호수로 해석합니다.</p>
+      <p class="table-note">한국식 <code>-dong</code>·<code>-ho</code> 표기는 행정안전부 주소정보누리집과 만국우편연합(UPU)이 권장하는 형식이고, <code>3F</code>·<code>B1</code>은 주소정보누리집이 허용하는 영어식 층 표기입니다. 영문으로 이미 적힌 상세주소(<code>Unit 803, Bldg 506</code>, <code>2F</code>, <code>B1</code>, <code>506-dong 803-ho</code>)를 입력해도 그대로 인식해 두 형식으로 다시 정리해 주며, <code>506-803</code>처럼 숫자-숫자만 입력하면 동·호수로 해석합니다.</p>
     </section>
 
     <!-- ===== 인아티클 광고 ===== -->
@@ -470,6 +525,11 @@
       </details>
 
       <details class="faq-item">
+        <summary>표시되는 영문 주소는 공식 데이터 그대로인가요?</summary>
+        <p>네. 도로명 영문 주소(<code>roadAddressEnglish</code>), 지번 영문 주소(<code>jibunAddressEnglish</code>), 시·도/시·군·구 영문(<code>sidoEnglish</code>·<code>sigunguEnglish</code>), 도로명 영문(<code>roadnameEnglish</code>), 5자리 우편번호(<code>zonecode</code>)는 Kakao 우편번호 서비스 응답값을 임의로 바꾸지 않고 원문 그대로 표시·복사합니다. 전체 영문 주소는 입력한 동·호수(변환값)를 공식 도로명 영문 주소 앞에 쉼표로 이어 붙인 형태입니다.</p>
+      </details>
+
+      <details class="faq-item">
         <summary>입력한 주소가 서버에 저장되나요?</summary>
         <p>이 사이트는 별도 서버나 DB를 두지 않습니다. 주소 검색은 Kakao 우편번호 서비스 위젯에서 이뤄지고, 동·호수 변환과 클립보드 복사는 모두 브라우저 안에서 처리됩니다. 최근 검색 기록은 내 브라우저의 localStorage에만 최대 8건 저장되며 ‘기록 지우기’로 언제든 삭제할 수 있습니다.</p>
       </details>
@@ -485,8 +545,8 @@
       </details>
 
       <details class="faq-item">
-        <summary>건물명 영문 표기가 공식 표기와 다른데 괜찮나요?</summary>
-        <p>도로명·구·시·도의 영문 주소는 공식 DB에서 그대로 가져오고, 건물명은 한글 건물명을 로마자 표기법으로 자동 변환해 덧붙입니다. 공식 영문 건물명이 따로 있다면 “수동 입력”에서 원하는 영문 표기로 넣을 수 있습니다. 건물명을 빼고 도로명·호수만 사용해도 배송에는 문제가 없습니다.</p>
+        <summary>건물명은 왜 영문 주소에 자동으로 들어가지 않나요?</summary>
+        <p>Kakao 우편번호 서비스는 건물명(<code>buildingName</code>)을 한글 원문으로만 제공하고 공식 영문 건물명은 주지 않습니다. 그래서 기본 설정에서는 공식 영문 주소를 그대로 두고, 건물명은 별도 항목(<code>Building Name</code>)으로 원문 표시합니다. 필요할 때만 <code>건물명 추가</code>를 켜서 로마자 자동 변환값(참고용·비공식)을 Address Line 1과 전체 주소에 붙일 수 있습니다. 공식 영문 건물명이 따로 있다면 “수동 입력”에서 원하는 표기로 넣으세요.</p>
       </details>
 
       <details class="faq-item">
@@ -496,7 +556,7 @@
     </section>
   </main>
 
-  <!-- ===== 우측 스카이스크래퍼 광고 (160x600) ===== -->
+  <!-- ===== 우측 스카이스크래퍼 광고 (160x600) + 쿠팡 파트너스 사이드 슬롯 ===== -->
   <aside class="ad-side" aria-label="광고">
     <div class="ad-unit ad-skyscraper">
       <div class="ad-caption">ADVERTISEMENT</div>
@@ -504,6 +564,15 @@
         <ins class="adsbygoogle" style="display:inline-block;width:160px;height:600px" data-ad-client="ca-pub-1898595208920165" data-ad-slot="3333333333"></ins>
         <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
         <span class="ad-placeholder">160×600</span>
+      </div>
+    </div>
+    <div class="ad-unit cp-unit cp-side-unit" aria-label="쿠팡 파트너스 광고">
+      <div class="ad-caption">COUPANG PARTNERS</div>
+      <div class="cp-slot cp-slot-side" data-cp-slot="cp-side-2">
+        <div class="cp-placeholder">
+          <span class="cp-placeholder-icon" aria-hidden="true">🛍️</span>
+          <span class="cp-placeholder-text">쿠팡 파트너스<br>배너 영역</span>
+        </div>
       </div>
     </div>
   </aside>
@@ -519,12 +588,23 @@
       <span class="ad-placeholder">광고 영역 · 728×90 하단 배너</span>
     </div>
   </div>
+  <!-- 쿠팡 파트너스 하단 추천 상품 위젯 (partners.js 설정) -->
+  <div class="ad-unit cp-unit cp-horizontal cp-bottom-unit" aria-label="쿠팡 파트너스 광고">
+    <div class="ad-caption">COUPANG PARTNERS · AD</div>
+    <div class="cp-slot" data-cp-slot="cp-bottom">
+      <div class="cp-placeholder">
+        <span class="cp-placeholder-icon" aria-hidden="true">🛍️</span>
+        <span class="cp-placeholder-text">쿠팡 파트너스 추천 상품 배너 영역</span>
+      </div>
+    </div>
+  </div>
 </div>
 
 <footer class="site-footer">
   <div class="container footer-inner">
     <p><strong>영문주소 변환기</strong> — 주소 데이터 제공: Kakao(다음) 우편번호 서비스 · 행정안전부 도로명주소 DB</p>
     <p class="muted">이 사이트는 개인이 운영하는 무료 도구이며 정부·Kakao와 공식 제휴 관계가 없습니다. 모든 변환은 브라우저에서 처리되고 최근 검색 기록은 내 브라우저에만 저장됩니다.</p>
+    <p class="muted">이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다. 광고: Google AdSense · Coupang Partners</p>
     <p><a href="privacy.html">개인정보처리방침</a> · <a href="https://github.com/maxkimys-prog/kr-address-converter" target="_blank" rel="noopener">GitHub 저장소</a></p>
     <p class="muted">© 2026 kr-address-converter</p>
   </div>

@@ -1,8 +1,11 @@
 /*!
  * 한국 영문주소 변환기 (Korean Address → English & ZIP Code)
  * - Kakao(다음) 우편번호 서비스로 공식 영문 주소·5자리 우편번호 조회
- * - 상세주소(동/호/층) 한→영 자동 변환
+ *   · roadAddressEnglish / jibunAddressEnglish / zonecode / sidoEnglish / sigunguEnglish /
+ *     roadnameEnglish / buildingName 을 API 원문 그대로 표시·복사합니다.
+ * - 상세주소(동/호/층) 한→영 자동 변환 (주소정보누리집·UPU 권장 표기 기준)
  * - 칸별 원클릭 복사, 최근 검색 localStorage 저장 (최대 8건)
+ * - 쿠팡 파트너스 / Google AdSense 광고 슬롯 렌더링
  * 모든 변환은 브라우저에서만 처리됩니다.
  */
 (function () {
@@ -13,6 +16,7 @@
   var COUNTRY = 'Republic of Korea';
 
   var current = null;
+  var lastRawData = null;
   var postcodeEmbed = null;
   var postcodeWrap = null;
   var detailInput = null;
@@ -31,8 +35,18 @@
     return s.length > max ? s.slice(0, max - 1) + '…' : s;
   }
 
+  function debounce(fn, ms) {
+    var t = null;
+    return function () {
+      var args = arguments, self = this;
+      clearTimeout(t);
+      t = setTimeout(function () { fn.apply(self, args); }, ms);
+    };
+  }
+
   /* =========================================================
    * 1. 한글 로마자 표기 (음절 단위, 국어의 로마자 표기법 기반)
+   *    → 공식 DB에 없는 '건물명'의 참고용 로마자 표기에만 사용
    * ========================================================= */
   var RR_INITIAL = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
   var RR_MEDIAL = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
@@ -60,10 +74,34 @@
     return w.charAt(0).toUpperCase() + w.slice(1);
   }
 
+  // 건물명에 자주 쓰이는 외래어·기관명 표현 (참고용 로마자 품질 보정)
   var BUILDING_WORD_MAP = [
+    [/파이낸스/g, ' Finance '],
+    [/아카데미/g, ' Academy '],
+    [/오피스텔/g, ' Officetel '],
+    [/백화점/g, ' Department Store '],
+    [/주유소/g, ' Gas Station '],
+    [/대학교/g, ' University '],
+    [/병원/g, ' Hospital '],
+    [/센터/g, ' Center '],
+    [/타워/g, ' Tower '],
+    [/빌딩/g, ' Building '],
+    [/플라자/g, ' Plaza '],
+    [/프라자/g, ' Plaza '],
+    [/스퀘어/g, ' Square '],
+    [/호텔/g, ' Hotel '],
+    [/팰리스/g, ' Palace '],
+    [/캐슬/g, ' Castle '],
+    [/레지던스/g, ' Residence '],
+    [/비즈니스/g, ' Business '],
+    [/테크노/g, ' Techno '],
+    [/밸리/g, ' Valley '],
+    [/월드/g, ' World '],
+    [/랜드/g, ' Land '],
+    [/하우스/g, ' House '],
+    [/오피스/g, ' Office '],
     [/아파트/g, ' Apt '],
     [/빌라/g, ' Villa '],
-    [/오피스텔/g, ' Officetel '],
     [/맨션/g, ' Mansion '],
     [/타운/g, ' Town '],
     [/상가/g, ' Sangga '],
@@ -72,7 +110,7 @@
     [/신관/g, ' New Bldg ']
   ];
 
-  // 건물명·한글 고유명사를 영문으로 (로마자 자동 변환). 이미 영문이면 그대로 반환.
+  // 건물명 등 한글 고유명사를 영문 참고 표기로 변환. 이미 영문이면 그대로 반환.
   function toEnglishName(name) {
     var s = String(name == null ? '' : name).trim();
     if (!s) return '';
@@ -86,9 +124,18 @@
 
   /* =========================================================
    * 2. 상세주소(동·호·층) 자동 변환
+   *    주소정보누리집(행정안전부) 영문 표기 안내 기준
+   *      - 원칙(로마자): 705동 1104호 → 705-dong 1104-ho
+   *      - 허용(영어식): 3층 → 3F, 지하 1층 → B1
+   *      - UPU: 축약형(101-103)보다 101-dong 103-ho 권장
    *    "506동 803호" → ko: "506-dong 803-ho" / intl: "Unit 803, Bldg 506"
-   *    "2층" → "2F", "지하1층" → "B1"
    * ========================================================= */
+  var KOR_DONG_LETTER = {
+    '가': 'Ga', '나': 'Na', '다': 'Da', '라': 'Ra', '마': 'Ma', '바': 'Ba', '사': 'Sa',
+    '아': 'A', '자': 'Ja', '차': 'Cha', '카': 'Ka', '타': 'Ta', '파': 'Pa', '하': 'Ha'
+  };
+  var MARKER_RE = /__([A-Z]{1,2})([0-9A-Za-z]+)__/;
+
   function convertDetail(input) {
     var raw = String(input == null ? '' : input).trim();
     if (!raw) return { ko: '', intl: '', hasParts: false };
@@ -99,19 +146,33 @@
     s = s.replace(/(^|[\s,(])(\d{1,4})\s*-\s*(\d{1,4})(?=$|[\s,)])/g, '$1$2동 $3호');
 
     // --- 영어 입력 인식 ---
+    s = s.replace(/\bB\s*(\d{1,4})\s*-?\s*ho\b/gi, ' __BU$1__ ');
     s = s.replace(/\b(?:bldg|building|block)\.?\s*#?\s*(\d{1,4})\b/gi, ' __D$1__ ');
-    s = s.replace(/\b(?:unit|apt|suite|ste|room|rm)\.?\s*#?\s*(\d{1,4})\b/gi, ' __U$1__ ');
+    s = s.replace(/\b([A-Za-z])\s*-?\s*(?:bldg|building|block)\.?\b/gi, function (all, ch) { return ' __LD' + ch.toUpperCase() + '__ '; });
+    s = s.replace(/\b(?:unit|apt|suite|ste|room|rm)\.?\s*#?\s*([A-Za-z]?\d{1,4})\b/gi, function (all, v) {
+      return /^[A-Za-z]/i.test(v) ? ' __U' + v.toUpperCase() + '__ ' : ' __U' + v + '__ ';
+    });
     s = s.replace(/#\s*(\d{1,4})\b/g, ' __U$1__ ');
     s = s.replace(/\b(\d{1,4})\s*-?\s*dong\b/gi, ' __D$1__ ');
+    s = s.replace(/\b([A-Za-z])\s*-?\s*dong\b/gi, function (all, ch) { return ' __LD' + ch.toUpperCase() + '__ '; });
     s = s.replace(/\b(\d{1,4})\s*-?\s*ho\b/gi, ' __U$1__ ');
     s = s.replace(/\b(\d{1,3})\s*(?:f|fl|floor)\b/gi, ' __F$1__ ');
     s = s.replace(/\bB\s*(\d{1,2})\b/gi, ' __B$1__ ');
 
-    // --- 한국어 입력 인식 ---
+    // --- 한국어 입력: 지하(층/호) 먼저 ---
     s = s.replace(/지하\s*(\d{1,2})\s*층/g, ' __B$1__ ');
+    s = s.replace(/지하\s*(\d{1,4})\s*호(?:실)?/g, ' __BU$1__ ');
     s = s.replace(/지하\s*(\d{1,2})(?!\d)/g, ' __B$1__ ');
     s = s.replace(/지\s*층/g, ' __B1__ ');
     s = s.replace(/지하/g, ' __B1__ ');
+
+    // --- 한국어 입력: 가동·나동 같은 문자 동 ---
+    s = s.replace(/(^|[\s,(])([가-힣A-Za-z])\s*동(?=$|[\s,)]|\d)/g, function (all, pre, ch) {
+      var en = /[가-힣]/.test(ch) ? (KOR_DONG_LETTER[ch] || capitalizeWord(romanizeSyllables(ch))) : ch.toUpperCase();
+      return pre + ' __LD' + en + '__ ';
+    });
+
+    // --- 한국어 입력: 층 · 동 · 호 · 번지 ---
     s = s.replace(/(\d{1,3})\s*층/g, ' __F$1__ ');
     s = s.replace(/(\d{1,4})\s*동/g, ' __D$1__ ');
     s = s.replace(/(\d{1,5})\s*호(?:실)?/g, ' __U$1__ ');
@@ -124,11 +185,11 @@
     for (i = 0; i < tokens.length; i++) {
       var cleaned = tokens[i].replace(/^[()[\]{}·•/\\|.:;'"~-]+|[()[\]{}·•/\\|.:;'"~-]+$/g, '');
       if (!cleaned) continue;
-      var parts = cleaned.split(/(__[BFDUN]\d+__)/).filter(function (p) { return p; });
+      var parts = cleaned.split(/(__[A-Z]{1,2}[0-9A-Za-z]+__)/).filter(function (p) { return p; });
       for (j = 0; j < parts.length; j++) {
-        var mm = /^__([BFDUN])(\d+)__$/.exec(parts[j]);
-        if (mm) {
-          seq.push({ kind: 'M', type: mm[1], num: mm[2] });
+        var mm = MARKER_RE.exec(parts[j]);
+        if (mm && mm[0] === parts[j]) {
+          seq.push({ kind: 'M', type: mm[1], val: mm[2] });
         } else {
           var textPart = parts[j].replace(/^[-·./]+|[-·./]+$/g, '').trim();
           if (textPart) seq.push({ kind: 'T', text: textPart });
@@ -144,12 +205,15 @@
     seq.forEach(function (item) {
       if (item.kind === 'M') {
         var label = '';
-        if (item.type === 'B') { label = 'B' + item.num; floors.push(label); }
-        else if (item.type === 'F') { label = item.num + 'F'; floors.push(label); }
-        else if (item.type === 'D') { label = item.num + '-dong'; dongs.push('Bldg ' + item.num); }
-        else if (item.type === 'U') { label = item.num + '-ho'; units.push('Unit ' + item.num); }
-        else if (item.type === 'N') { label = item.num; nums.push(item.num); }
-        koParts.push(label);
+        var type = item.type, val = item.val;
+        if (type === 'B') { label = 'B' + val; floors.push(label); }
+        else if (type === 'F') { label = val + 'F'; floors.push(label); }
+        else if (type === 'D') { label = val + '-dong'; dongs.push('Bldg ' + val); }
+        else if (type === 'LD') { label = val + '-dong'; dongs.push('Bldg ' + val); }
+        else if (type === 'U') { label = val + '-ho'; units.push('Unit ' + val); }
+        else if (type === 'BU') { label = 'B' + val + '-ho'; units.push('Unit B' + val); }
+        else if (type === 'N') { label = val; nums.push(val); }
+        if (label) koParts.push(label);
       } else {
         var t = item.text;
         if (/[가-힣]/.test(t)) t = toEnglishName(t);
@@ -167,11 +231,18 @@
 
   /* =========================================================
    * 3. 주소 데이터 정규화
+   *    공식 영문 주소(officialAddress)는 API 응답 문자열을 변형하지 않는다.
+   *    - 도로명 조회: roadAddressEnglish 원문 그대로
+   *    - 도로명 영문이 없을 때만: addressEnglish → jibunAddressEnglish 순으로 대체
    * ========================================================= */
   function splitEnAddress(en) {
     var s = String(en == null ? '' : en).trim();
     s = s.replace(/\s*,?\s*(Republic of Korea|South Korea|Korea)\s*$/i, '').trim();
     return s.split(',').map(function (p) { return p.trim(); }).filter(Boolean);
+  }
+
+  function hasCountrySuffix(en) {
+    return /(Republic of Korea|South Korea|Korea)\s*$/i.test(String(en || '').trim());
   }
 
   function shortKoreanLabel(koAddr, zonecode) {
@@ -182,29 +253,44 @@
   }
 
   function normalizeFromKakao(data) {
-    var primary = String(data.roadAddressEnglish || data.addressEnglish || data.jibunAddressEnglish || '').trim();
-    var parts = splitEnAddress(primary);
-    var rest = parts.slice(1);
-    var sidoEn = String(data.sidoEnglish || '').trim() || (rest.length ? rest[rest.length - 1] : '');
-    var sigunguEn = String(data.sigunguEnglish || '').trim();
-    if (!sigunguEn && rest.length) {
-      sigunguEn = rest.filter(function (p) { return p !== sidoEn; }).join(', ');
+    data = data || {};
+    var roadEn = String(data.roadAddressEnglish || '').trim();
+    var addressEn = String(data.addressEnglish || '').trim();
+    var jibunEn = String(data.jibunAddressEnglish || '').trim();
+    var officialField = 'road';
+    var officialSource = roadEn;
+    if (!officialSource) { officialField = 'address'; officialSource = addressEn; }
+    if (!officialSource) { officialField = 'jibun'; officialSource = jibunEn; }
+    // API 원문에 국가명이 없는 경우에만 ", Republic of Korea"를 붙인다 (그 외에는 원문 그대로).
+    var officialAddress = officialSource;
+    if (officialAddress && !hasCountrySuffix(officialAddress)) {
+      officialAddress = officialAddress.replace(/[,\s]+$/, '') + ', ' + COUNTRY;
     }
+
+    var parts = splitEnAddress(officialAddress);
+    var rest = parts.slice(1);
+    var sidoRaw = String(data.sidoEnglish || '').trim();
+    var sigunguRaw = String(data.sigunguEnglish || '').trim();
+    var sidoEn = sidoRaw || (rest.length ? rest[rest.length - 1] : '');
+    var sigunguEn = sigunguRaw || rest.filter(function (p) { return p !== sidoEn; }).join(', ');
     var buildingName = String(data.buildingName || '').trim();
     var koRoad = String(data.roadAddress || '').trim();
     var koJibun = String(data.jibunAddress || '').trim();
     var zonecode = String(data.zonecode || '').trim();
-    var roadEn = String(data.roadAddressEnglish || '').trim();
-    var jibunEn = String(data.jibunAddressEnglish || '').trim();
+
     return {
       source: 'kakao',
-      id: [primary, zonecode, buildingName, koRoad].join('|'),
+      id: [officialAddress, zonecode, buildingName, koRoad, koJibun].join('|'),
       zonecode: zonecode,
       koRoad: koRoad,
       koJibun: koJibun,
+      // API가 준 영문 주소 원문 (표시·복사에 그대로 사용)
       roadEn: roadEn,
       jibunEn: jibunEn,
-      addressEn: String(data.addressEnglish || '').trim(),
+      addressEn: addressEn,
+      officialField: officialField,
+      officialAddress: officialAddress,
+      // 폼 조합용: 공식 영문 주소를 쉼표로 나눈 조각 (변형 없음)
       street: parts[0] || '',
       parts: parts,
       sidoEn: sidoEn,
@@ -212,6 +298,7 @@
       roadnameEn: String(data.roadnameEnglish || '').trim(),
       buildingName: buildingName,
       buildingEn: buildingName ? toEnglishName(buildingName) : '',
+      includeBuilding: false,
       detail: '',
       style: 'ko',
       label: shortKoreanLabel(koRoad || koJibun, zonecode)
@@ -219,6 +306,7 @@
   }
 
   function normalizeManual(input) {
+    input = input || {};
     var mParts = splitEnAddress(input.street || '');
     var mStreet = mParts[0] || '';
     var mRest = mParts.slice(1);
@@ -239,9 +327,11 @@
       zonecode: String(input.zonecode || '').trim(),
       koRoad: '',
       koJibun: '',
-      roadEn: String(input.street || '').trim(),
+      roadEn: '',
       jibunEn: '',
       addressEn: '',
+      officialField: 'manual',
+      officialAddress: '',
       street: mStreet,
       parts: parts,
       sidoEn: stateOut,
@@ -249,6 +339,7 @@
       roadnameEn: '',
       buildingName: buildingName,
       buildingEn: buildingName ? toEnglishName(buildingName) : '',
+      includeBuilding: true,
       detail: '',
       style: 'ko',
       label: mStreet || cityOut || '직접 입력'
@@ -259,23 +350,27 @@
     var conv = convertDetail(state.detail || '');
     var line2 = state.style === 'intl' ? conv.intl : conv.ko;
     var buildingEn = state.buildingEn || '';
-    var line1 = [state.street, buildingEn].filter(Boolean).join(', ');
-    var parts = (state.parts || []).filter(Boolean);
-    var fullParts = [];
-    if (parts.length) {
-      var restClean = parts.slice(1).join(' ').toLowerCase().replace(/[\s,]+/g, ' ');
-      var bClean = buildingEn.toLowerCase().replace(/[\s,]+/g, ' ').trim();
-      var buildingAlready = !!bClean && restClean.indexOf(bClean) !== -1;
-      fullParts = [parts[0]].concat(buildingEn && !buildingAlready ? [buildingEn] : []).concat(parts.slice(1));
-    } else if (line1) {
-      fullParts = [line1];
-    }
+    var useBuilding = state.source === 'manual' ? !!buildingEn : (!!state.includeBuilding && !!buildingEn);
+    var line1 = [state.street, useBuilding ? buildingEn : ''].filter(Boolean).join(', ');
     var full = '';
-    if (fullParts.length) {
-      full = (line2 ? line2 + ', ' : '') + fullParts.join(', ') + ', ' + COUNTRY;
-    } else if (line2) {
-      full = line2 + ', ' + COUNTRY;
+
+    if (state.source === 'kakao' && state.officialAddress) {
+      var raw = state.officialAddress;
+      if (useBuilding && state.street && raw.indexOf(state.street) === 0) {
+        // 사용자가 '건물명 포함'을 켠 경우에만: 도로명 뒤에 건물명(참고 로마자)을 덧붙이고
+        // 나머지 공식 영문 주소 원문은 그대로 유지한다.
+        var tail = raw.slice(state.street.length).replace(/^\s*,\s*/, '');
+        raw = state.street + ', ' + buildingEn + (tail ? ', ' + tail : '');
+      }
+      full = (line2 ? line2 + ', ' : '') + raw;
+    } else {
+      var parts = (state.parts || []).filter(Boolean);
+      if (useBuilding && buildingEn && parts.length && parts[0] !== buildingEn) {
+        parts = [parts[0], buildingEn].concat(parts.slice(1));
+      }
+      full = (line2 ? line2 + ', ' : '') + parts.join(', ') + (parts.length ? ', ' + COUNTRY : '');
     }
+
     return {
       conv: conv,
       line1: line1,
@@ -331,6 +426,7 @@
         list[i].style = current.style || 'ko';
         list[i].address.detail = current.detail || '';
         list[i].address.style = current.style || 'ko';
+        list[i].address.includeBuilding = !!current.includeBuilding;
         changed = true;
         break;
       }
@@ -358,7 +454,7 @@
       btn.type = 'button';
       btn.className = 'chip';
       btn.setAttribute('data-chip-id', entry.id);
-      btn.title = '최근 검색: ' + (entry.address.roadEn || entry.label || '');
+      btn.title = '최근 검색: ' + (entry.address.roadEn || entry.address.officialAddress || entry.label || '');
       var lbl = document.createElement('span');
       lbl.className = 'chip-label';
       lbl.textContent = entry.label || '주소';
@@ -401,14 +497,12 @@
     setText('#dvKo', v.conv.ko);
     setText('#dvIntl', v.conv.intl);
 
-    setText('#fRoadEn', current.roadEn ? splitEnAddress(current.roadEn).join(', ') : '');
-    setText('#fJibunEn', current.jibunEn ? splitEnAddress(current.jibunEn).join(', ') : '');
+    // 공식 API 원문 그대로 (가공 금지)
+    setText('#fRoadEn', current.roadEn || '');
+    setText('#fJibunEn', current.jibunEn || '');
     setText('#fRoadname', current.roadnameEn || '');
-    setText('#fBuilding', current.buildingName
-      ? (current.buildingEn && current.buildingEn !== current.buildingName
-        ? current.buildingName + ' → ' + current.buildingEn
-        : current.buildingName)
-      : '');
+    setText('#fBuilding', current.buildingName || '');
+    setText('#fBuildingAuto', current.buildingName && current.buildingEn && current.buildingEn !== current.buildingName ? current.buildingEn : (current.buildingEn || ''));
     setText('#fSigungu', current.sigunguEn || '');
     setText('#fSido', current.sidoEn || '');
     setText('#fKoRoad', current.koRoad || '');
@@ -430,25 +524,27 @@
       resKo.classList.toggle('hidden', !koLine);
     }
 
-    var baseEn = splitEnAddress(state.roadEn || state.addressEn || state.jibunEn || '');
-    var view = computeView(state);
     var resEn = $('#resEn');
     if (resEn) {
-      if (baseEn.length) {
-        resEn.textContent = baseEn.join(', ') + ', ' + COUNTRY;
+      if (state.source === 'kakao' && state.officialAddress) {
+        resEn.textContent = state.officialAddress; // 공식 API 원문
       } else {
-        resEn.textContent = [view.line1, view.city, view.state, COUNTRY].filter(Boolean).join(', ');
+        var vw = computeView(state);
+        resEn.textContent = [vw.line1, vw.city, vw.state, COUNTRY].filter(Boolean).join(', ');
       }
     }
 
     var metaBits = [];
-    if (state.jibunEn) metaBits.push('지번(영문): ' + splitEnAddress(state.jibunEn).join(', '));
-    if (state.koJibun && state.koJibun !== state.koRoad) metaBits.push('지번: ' + state.koJibun);
-    if (state.roadnameEn) metaBits.push('도로명: ' + state.roadnameEn);
-    if (state.buildingName) {
-      metaBits.push('건물명: ' + state.buildingName + (state.buildingEn && state.buildingEn !== state.buildingName ? ' → ' + state.buildingEn : ''));
+    if (state.source === 'kakao') {
+      if (state.jibunEn) metaBits.push('지번(영문): ' + state.jibunEn);
+      if (state.koJibun && state.koJibun !== state.koRoad) metaBits.push('지번: ' + state.koJibun);
+      if (state.roadnameEn) metaBits.push('도로명: ' + state.roadnameEn);
+      if (state.buildingName) {
+        metaBits.push('건물명: ' + state.buildingName + (state.buildingEn && state.buildingEn !== state.buildingName ? ' (로마자 참고: ' + state.buildingEn + ')' : ''));
+      }
+    } else {
+      metaBits.push('직접 입력한 주소 (공식 DB 조회 아님)');
     }
-    if (state.source === 'manual') metaBits.push('직접 입력한 주소');
     var resMeta = $('#resMeta');
     if (resMeta) {
       resMeta.textContent = metaBits.join(' · ');
@@ -459,6 +555,15 @@
     $$('input[name="addrStyle"]').forEach(function (r) {
       r.checked = (r.value === (state.style || 'ko'));
     });
+
+    var optWrap = $('#optBuildingWrap');
+    var opt = $('#optBuilding');
+    var showOpt = state.source === 'kakao' && !!state.buildingName;
+    if (optWrap) optWrap.classList.toggle('hidden', !showOpt);
+    if (opt) opt.checked = !!state.includeBuilding;
+    if (showOpt) {
+      setText('#optBuildingName', state.buildingName + (state.buildingEn && state.buildingEn !== state.buildingName ? ' → ' + state.buildingEn : ''));
+    }
 
     updateOutputs();
 
@@ -596,6 +701,14 @@
     touchRecentSoon();
   }
 
+  function onBuildingOptionChange() {
+    if (!current) return;
+    var opt = $('#optBuilding');
+    current.includeBuilding = !!(opt && opt.checked);
+    updateOutputs();
+    touchRecentSoon();
+  }
+
   function onManualSubmit(e) {
     e.preventDefault();
     var street = $('#mStreet') ? $('#mStreet').value.trim() : '';
@@ -678,6 +791,7 @@
 
   function handlePostcodeComplete(data) {
     try {
+      lastRawData = data;
       var state = normalizeFromKakao(data || {});
       if (!state.street && !state.zonecode) {
         showToast('주소를 다시 선택해 주세요.');
@@ -705,7 +819,125 @@
   }
 
   /* =========================================================
-   * 8. 초기화
+   * 8. 쿠팡 파트너스 슬롯 렌더링 (partners.js 설정 기반)
+   * ========================================================= */
+  var cpScriptState = 'idle';
+  var cpQueue = [];
+
+  function getCoupangConfig() {
+    return (window.KR_PARTNERS_CONFIG && window.KR_PARTNERS_CONFIG.coupang) || null;
+  }
+
+  function initCoupangSlots() {
+    var slots = $$('[data-cp-slot]');
+    if (!slots.length) return;
+    var cfg = getCoupangConfig();
+    slots.forEach(function (slotEl) {
+      var id = slotEl.getAttribute('data-cp-slot');
+      var sc = cfg && cfg.enabled !== false && cfg.slots ? cfg.slots[id] : null;
+      if (!sc || sc.enabled === false) { slotEl.classList.add('cp-empty'); return; }
+      if (sc.type === 'html' && sc.html && String(sc.html).trim()) {
+        mountCpHtml(slotEl, String(sc.html));
+        return;
+      }
+      var widgetId = sc.id || sc.widgetId;
+      if (sc.type === 'widget' && widgetId) {
+        var trackingCode = sc.trackingCode || cfg.trackingCode || '';
+        if (!trackingCode) { slotEl.classList.add('cp-empty'); return; }
+        var widget = document.createElement('div');
+        widget.className = 'cp-widget';
+        widget.setAttribute('data-cp-width', String(sc.width || 680));
+        widget.setAttribute('data-cp-height', String(sc.height || 140));
+        var mount = document.createElement('div');
+        mount.className = 'cp-mount';
+        widget.appendChild(mount);
+        slotEl.appendChild(widget);
+        slotEl.classList.add('cp-widget-slot');
+        cpQueue.push({ slotEl: slotEl, mount: mount, widget: widget, cfg: sc, trackingCode: trackingCode });
+        return;
+      }
+      slotEl.classList.add('cp-empty');
+    });
+    fitAllCoupangWidgets();
+    window.addEventListener('resize', debounce(fitAllCoupangWidgets, 150));
+    if (cpQueue.length) loadCoupangScript();
+  }
+
+  function mountCpHtml(slotEl, html) {
+    try {
+      var frag = document.createRange().createContextualFragment(html);
+      slotEl.appendChild(frag);
+      slotEl.classList.add('filled');
+    } catch (e) {
+      slotEl.classList.add('cp-empty');
+    }
+  }
+
+  function loadCoupangScript() {
+    if (window.PartnersCoupang && window.PartnersCoupang.G) {
+      cpScriptState = 'loaded';
+      runCoupangQueue();
+      return;
+    }
+    if (cpScriptState === 'loading') return;
+    cpScriptState = 'loading';
+    var s = document.createElement('script');
+    s.src = 'https://ads-partners.coupang.com/g.js';
+    s.async = true;
+    s.onload = function () {
+      cpScriptState = 'loaded';
+      runCoupangQueue();
+    };
+    s.onerror = function () {
+      cpScriptState = 'error';
+      cpQueue.forEach(function (item) { item.slotEl.classList.add('cp-failed'); });
+    };
+    document.head.appendChild(s);
+  }
+
+  function runCoupangQueue() {
+    if (!(window.PartnersCoupang && window.PartnersCoupang.G)) return;
+    cpQueue.forEach(function (item) {
+      try {
+        var idVal = item.cfg.id || item.cfg.widgetId;
+        if (/^\d+$/.test(String(idVal))) idVal = Number(idVal);
+        new window.PartnersCoupang.G({
+          id: idVal,
+          template: item.cfg.template || 'carousel',
+          trackingCode: item.trackingCode,
+          width: String(item.cfg.width || 680),
+          height: String(item.cfg.height || 140),
+          tsource: item.cfg.tsource || '',
+          container: item.mount,
+          onLoaded: function (hasAd) { if (hasAd) item.slotEl.classList.add('filled'); },
+          onDisplayed: function () { item.slotEl.classList.add('filled'); }
+        });
+      } catch (e) {
+        item.slotEl.classList.add('cp-failed');
+      }
+    });
+    fitAllCoupangWidgets();
+  }
+
+  function fitAllCoupangWidgets() {
+    $$('.cp-widget-slot').forEach(function (slotEl) {
+      var widget = slotEl.querySelector('.cp-widget');
+      var mount = slotEl.querySelector('.cp-mount');
+      if (!widget || !mount) return;
+      var baseW = parseInt(widget.getAttribute('data-cp-width') || '680', 10) || 680;
+      var baseH = parseInt(widget.getAttribute('data-cp-height') || '140', 10) || 140;
+      var avail = slotEl.clientWidth || baseW;
+      var scale = Math.min(1, avail / baseW);
+      mount.style.width = baseW + 'px';
+      mount.style.height = baseH + 'px';
+      mount.style.transform = 'scale(' + scale + ')';
+      widget.style.width = Math.floor(baseW * scale) + 'px';
+      widget.style.height = Math.floor(baseH * scale) + 'px';
+    });
+  }
+
+  /* =========================================================
+   * 9. 초기화
    * ========================================================= */
   function init() {
     detailInput = $('#detailInput');
@@ -714,6 +946,9 @@
     $$('input[name="addrStyle"]').forEach(function (r) {
       r.addEventListener('change', onStyleChange);
     });
+
+    var optBuilding = $('#optBuilding');
+    if (optBuilding) optBuilding.addEventListener('change', onBuildingOptionChange);
 
     document.addEventListener('click', onDocumentClick);
 
@@ -728,6 +963,7 @@
 
     renderRecent();
     initPostcodeWithRetry();
+    initCoupangSlots();
   }
 
   if (document.readyState === 'loading') {
@@ -744,6 +980,9 @@
     normalizeFromKakao: normalizeFromKakao,
     normalizeManual: normalizeManual,
     computeView: computeView,
+    getCurrent: function () { return current; },
+    getLastRaw: function () { return lastRawData; },
+    fitAllCoupangWidgets: fitAllCoupangWidgets,
     RECENT_KEY: RECENT_KEY
   };
 })();
