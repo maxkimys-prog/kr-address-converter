@@ -101,6 +101,27 @@ sitemap.xml        사이트맵
 git add -A && git commit -m "update" && git push origin main
 ```
 
+## 검증 기록 (2026-12-18, 라이브 GitHub Pages에서 실제 확인)
+
+### 1) 공식 영문주소 원문 100% 일치 검증
+실제 Kakao 우편번호 위젯에서 주소를 선택한 뒤, 화면·복사 필드 값과 위젯이 반환한 원본 `data` 객체를 비교했습니다.
+
+| 검색어 | zonecode | roadAddressEnglish (원문) | 일치 항목 |
+|---|---|---|---|
+| 서울 강남구 테헤란로 152 | 06236 | `152 Teheran-ro, Gangnam-gu, Seoul, Republic of Korea` | roadEn·jibunEn·zonecode·sidoEn·sigunguEn·roadnameEn·buildingName 모두 원문 일치 |
+| 경기 성남시 분당구 판교역로 166 | 13529 | `166 Pangyoyeok-ro, Bundang-gu, Seongnam-si, Gyeonggi-do, Republic of Korea` | 동일 7개 필드 원문 일치 |
+| 서울 중구 세종대로 110 | 04524 | `110 Sejong-daero, Jung-gu, Seoul, Republic of Korea` | 동일 7개 필드 원문 일치 |
+
+### 2) 상세주소 변환 테스트 (19건 전부 통과)
+`506동 803호`→`506-dong 803-ho`/`Unit 803, Bldg 506`, `2층`→`2F`, `지하1층`→`B1`, `101동 202호 3층`→`101-dong 202-ho 3F`/`Unit 202, Bldg 101, 3F`, `3층 302호`→`3F 302-ho`/`Unit 302, 3F`, `506-803`→동·호 변환, `가동 101호`→`Ga-dong 101-ho`/`Unit 101, Bldg Ga`, `지하101호`→`B101-ho`/`Unit B101`, 영문 입력(`Unit 803, Bldg 506`, `2F, 506-dong 803-ho`) 재인식 포함.
+
+### 3) 라이브 동작 확인
+- `https://maxkimys-prog.github.io/kr-address-converter/` HTTP 200 OK
+- 검색→선택→상세주소 입력→형식 토글(한국식/해외배송식)→‘건물명 추가’ 옵션→칸별 복사(클립보드·토스트) 정상
+- ‘다른 주소 검색’으로 위젯 재마운트 후 2·3번째 주소 연속 검색 정상
+- 최근 검색(localStorage) 칩 클릭 복원·중복 정리 정상
+- 데스크톱(1920px) 3컬럼 + 390px 모바일(iframe 뷰포트) 레이아웃, 쿠팡 파트너스 캐러셀 모바일 자동 축소 정상
+
 ## 데이터 출처
 
 - 주소·우편번호: Kakao(다음) 우편번호 서비스 (`https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js`) — 행정안전부 도로명주소 DB 기반
