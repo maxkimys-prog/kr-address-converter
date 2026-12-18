@@ -15,8 +15,8 @@
  *   cp-top      : 검색 카드 아래 · 상단 추천 상품 배너 (680×140 캐러셀)
  *   cp-infeed   : 변환 결과 아래 · 인피드 추천 상품 위젯 (680×140 캐러셀)
  *   cp-bottom   : 페이지 하단 · 추천 상품 배너 (680×140 캐러셀)
- *   cp-side-1   : 데스크톱 좌측 사이드바 (160px 폭, 배너 코드/위젯)
- *   cp-side-2   : 데스크톱 우측 사이드바 (160px 폭, 배너 코드/위젯)
+ *   cp-side-1   : 데스크톱 좌측 사이드바 (160px 폭, 다이나믹 배너 160×600)
+ *   cp-side-2   : 데스크톱 우측 사이드바 (160px 폭, 다이나믹 배너 160×600)
  */
 window.KR_PARTNERS_CONFIG = {
   coupang: {
@@ -50,15 +50,26 @@ window.KR_PARTNERS_CONFIG = {
         height: '140',
         tsource: ''
       },
-      // 사이드 배너: 파트너스 콘솔 > 링크/배너에서 160×600 (또는 160×240) 코드를 복사해
-      // 아래 html 값에 그대로 붙여넣으면 자동으로 표시됩니다.
+      // 사이드 배너: 쿠팡 파트너스 콘솔 > 다이나믹 배너 > "주소변환기 사이드 배너 160x600"
+      // (배너 ID 1068933, 카테고리 베스트/생활용품) 자바스크립트 태그를 위젯으로 렌더링합니다.
+      // 원본 코드:
+      // <script src="https://ads-partners.coupang.com/g.js"></script>
+      // <script>new PartnersCoupang.G({"id":1068933,"template":"carousel","trackingCode":"AF9301144","width":"160","height":"600","tsource":""});</script>
       'cp-side-1': {
-        type: 'html',
-        html: ''
+        type: 'widget',
+        id: '1068933',
+        template: 'carousel',
+        width: '160',
+        height: '600',
+        tsource: ''
       },
       'cp-side-2': {
-        type: 'html',
-        html: ''
+        type: 'widget',
+        id: '1068933',
+        template: 'carousel',
+        width: '160',
+        height: '600',
+        tsource: ''
       }
     }
   }
