@@ -79,5 +79,6 @@ git add -A && git commit -m "update" && git push origin main
 
 ## 데이터 출처
 
-- 주소·우편번호: Kakao(다음) 우편번호 서비스 (`//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js`) — 행정안전부 도로명주소 DB 기반
+- 주소·우편번호: Kakao(다음) 우편번호 서비스 (`https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js`) — 행정안전부 도로명주소 DB 기반
+  - 참고: 기존 `t1.daumcdn.net` 주소는 2026-12-20 종료 예정 안내가 위젯에 표시되어, 공식 가이드의 현재 주소인 `t1.kakaocdn.net`을 사용합니다.
 - 이 사이트는 정부·Kakao와 공식 제휴 관계가 없는 개인 운영 무료 도구입니다.
