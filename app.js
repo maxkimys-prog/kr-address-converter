@@ -199,32 +199,50 @@
 
     if (!seq.length) return { ko: '', intl: '', hasParts: false };
 
-    var koParts = [];
+    var koItems = []; // { label, type: 'D'(동) | 'U'(호) | 'X' }
     var units = [], dongs = [], floors = [], nums = [], texts = [];
 
     seq.forEach(function (item) {
       if (item.kind === 'M') {
         var label = '';
         var type = item.type, val = item.val;
+        var koType = 'X';
         if (type === 'B') { label = 'B' + val; floors.push(label); }
         else if (type === 'F') { label = val + 'F'; floors.push(label); }
-        else if (type === 'D') { label = val + '-dong'; dongs.push('Bldg ' + val); }
-        else if (type === 'LD') { label = val + '-dong'; dongs.push('Bldg ' + val); }
-        else if (type === 'U') { label = val + '-ho'; units.push('Unit ' + val); }
-        else if (type === 'BU') { label = 'B' + val + '-ho'; units.push('Unit B' + val); }
+        else if (type === 'D') { label = val + '-dong'; dongs.push('Bldg ' + val); koType = 'D'; }
+        else if (type === 'LD') { label = val + '-dong'; dongs.push('Bldg ' + val); koType = 'D'; }
+        else if (type === 'U') { label = val + '-ho'; units.push('Unit ' + val); koType = 'U'; }
+        else if (type === 'BU') { label = 'B' + val + '-ho'; units.push('Unit B' + val); koType = 'U'; }
         else if (type === 'N') { label = val; nums.push(val); }
-        if (label) koParts.push(label);
+        if (label) koItems.push({ label: label, type: koType });
       } else {
         var t = item.text;
         if (/[가-힣]/.test(t)) t = toEnglishName(t);
         if (t) {
-          koParts.push(t);
+          koItems.push({ label: t, type: 'X' });
           texts.push(t);
         }
       }
     });
 
-    var koOut = koParts.join(' ').replace(/\s+/g, ' ').trim();
+    // 영어식 입력(Unit 803, Bldg 506)은 한국식 순서(506-dong 803-ho)로 바꿔 준다.
+    var firstD = -1, firstU = -1;
+    koItems.forEach(function (it, idx) {
+      if (it.type === 'D' && firstD === -1) firstD = idx;
+      if (it.type === 'U' && firstU === -1) firstU = idx;
+    });
+    if (firstD !== -1 && firstU !== -1 && firstU < firstD) {
+      var dLabels = koItems.filter(function (it) { return it.type === 'D'; }).map(function (it) { return it.label; });
+      var uLabels = koItems.filter(function (it) { return it.type === 'U'; }).map(function (it) { return it.label; });
+      var di = 0, ui = 0;
+      koItems = koItems.map(function (it) {
+        if (it.type === 'D') return { label: dLabels[di++], type: 'D' };
+        if (it.type === 'U') return { label: uLabels[ui++], type: 'U' };
+        return it;
+      });
+    }
+
+    var koOut = koItems.map(function (it) { return it.label; }).join(' ').replace(/\s+/g, ' ').trim();
     var intlOut = units.concat(dongs, floors, nums, texts).join(', ').replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim();
     return { ko: koOut, intl: intlOut, hasParts: !!(koOut || intlOut) };
   }
@@ -392,7 +410,14 @@
       if (!raw) return [];
       var list = JSON.parse(raw);
       if (!Array.isArray(list)) return [];
-      return list.filter(function (x) { return x && typeof x === 'object' && x.address && typeof x.address === 'object'; });
+      var seen = {};
+      return list.filter(function (x) {
+        if (!x || typeof x !== 'object' || !x.address || typeof x.address !== 'object') return false;
+        var key = [x.zonecode || '', x.label || '', x.address.koRoad || ''].join('|');
+        if (seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
     } catch (e) { return []; }
   }
 
@@ -402,7 +427,12 @@
 
   function upsertRecent(state) {
     if (!state || !state.id) return;
-    var list = loadRecent().filter(function (x) { return x.id !== state.id; });
+    var list = loadRecent().filter(function (x) {
+      if (x.id === state.id) return false;
+      // 같은 주소(우편번호+라벨+국문 도로명)의 이전 저장본이 있으면 정리
+      if (x.zonecode === (state.zonecode || '') && x.label === (state.label || '') && ((x.address && x.address.koRoad) || '') === (state.koRoad || '')) return false;
+      return true;
+    });
     var copy = deepCopy(state);
     list.unshift({
       id: state.id,
@@ -807,13 +837,20 @@
   }
 
   function showPostcode() {
-    if (!postcodeEmbed) {
+    if (!(window.kakao && window.kakao.Postcode)) {
       showToast('주소 검색 서비스를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
       return;
     }
     var bar = $('#pickedBar');
     if (bar) bar.classList.add('hidden');
-    if (postcodeWrap) postcodeWrap.classList.remove('hidden');
+    // Kakao embed는 주소 선택 후 닫히면 iframe이 사라지므로, 다시 열 때 새로 embed 한다.
+    if (postcodeWrap) {
+      postcodeWrap.classList.remove('hidden');
+      postcodeWrap.classList.remove('ready');
+      postcodeWrap.innerHTML = '';
+      postcodeWrap.style.height = '460px';
+      mountPostcode();
+    }
     var sec = $('#converter');
     if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
