@@ -586,7 +586,7 @@ code {
   color: var(--ink-2);
   margin-bottom: 4px;
 }
-.res-ko::before {
+.res-ko:not(:empty)::before {
   content: "🇰🇷";
   margin-right: 6px;
 }
